@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0f">
+<title>Osobni Asistent</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230a0a0f'/%3E%3Ctext x='96' y='120' text-anchor='middle' font-size='100' fill='%236366f1'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#0a0a0f;--bg2:#12121a;--card:#1a1a26;--card2:#22222f;--inp:#16161f;--brd:#2a2a3a;--brd2:#333346;--ac:#6366f1;--ac2:#818cf8;--acg:rgba(99,102,241,.15);--grn:#22c55e;--grng:rgba(34,197,94,.15);--org:#f59e0b;--orgg:rgba(245,158,11,.15);--red:#ef4444;--redg:rgba(239,68,68,.15);--cyan:#06b6d4;--t1:#f0f0f5;--t2:#9898b0;--t3:#5a5a72;--r:16px;--rs:10px;--rx:6px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--t1);min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--brd);border-radius:4px}
+
+.hdr{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,10,15,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--brd);padding:12px 20px;display:flex;align-items:center;justify-content:space-between}
+.hdr-t{font-size:18px;font-weight:600;background:linear-gradient(135deg,var(--ac2),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr-d{font-size:13px;color:var(--t2)}
+.hdr-add{width:40px;height:40px;border-radius:50%;background:var(--ac);color:#fff;border:none;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;box-shadow:0 4px 16px rgba(99,102,241,.4)}
+.hdr-add:hover{transform:scale(1.1)}
+
+.cnt{padding:72px 16px 100px;max-width:600px;margin:0 auto}
+.page{display:none}.page.on{display:block;animation:fi .3s ease}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Quick Add Menu */
+.qam-overlay{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center}
+.qam-overlay.on{display:flex}
+.qam{background:var(--bg2);border:1px solid var(--brd);border-radius:var(--r) var(--r) 0 0;width:100%;max-width:600px;padding:20px;animation:su .25s ease}
+.qam-title{font-size:16px;font-weight:600;color:var(--t2);margin-bottom:16px;text-align:center}
+.qam-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.qam-btn{background:var(--card);border:1px solid var(--brd);border-radius:var(--rs);padding:16px 8px;text-align:center;cursor:pointer;transition:.2s;font-family:inherit;color:var(--t1)}
+.qam-btn:hover{border-color:var(--ac);background:var(--card2)}
+.qam-btn:active{transform:scale(.96)}
+.qam-icon{font-size:28px;margin-bottom:6px;display:block}
+.qam-label{font-size:11px;font-weight:500;color:var(--t2)}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.st{background:var(--card);border:1px solid var(--brd);border-radius:var(--rs);padding:14px;text-align:center}
+.st-n{font-size:28px;font-weight:700;line-height:1;margin-bottom:4px}
+.st-l{font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;font-weight:500}
+
+/* Donut */
+.donut{display:flex;align-items:center;gap:20px;padding:16px;background:var(--card);border:1px solid var(--brd);border-radius:var(--r);margin-bottom:20px}
+.donut svg{width:90px;height:90px;flex-shrink:0}
+.donut-ring{fill:none;stroke:var(--brd);stroke-width:8}
+.donut-seg{fill:none;stroke-width:8;stroke-linecap:round;transition:stroke-dasharray .8s ease}
+.d-leg{display:flex;flex-direction:column;gap:6px;flex:1}
+.d-leg-i{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--t2)}
+.d-leg-d{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.d-leg-v{margin-left:auto;font-weight:600;color:var(--t1)}
+
+/* Section */
+.sec{margin-bottom:24px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px}
+.sec-t{font-size:13px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.8px}
+.sec-a{font-size:12px;color:var(--ac2);cursor:pointer;font-weight:500;border:none;background:none;padding:4px 8px;border-radius:var(--rx);font-family:inherit}
+
+/* Card */
+.cd{background:var(--card);border:1px solid var(--brd);border-radius:var(--r);padding:16px;margin-bottom:10px;cursor:pointer;transition:.2s;position:relative;overflow:hidden}
+.cd::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.cd.s-navolano::before{background:var(--ac)}.cd.s-potvrzeno::before{background:var(--cyan)}.cd.s-probiha::before{background:var(--org)}.cd.s-dokonceno::before{background:var(--grn)}.cd.s-presunuto::before{background:var(--t3)}
+.cd:hover{border-color:var(--brd2);background:var(--card2);transform:translateY(-1px)}
+.cd-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px}
+.cd-name{font-size:15px;font-weight:600;line-height:1.3}
+.cd-time{font-size:13px;font-weight:600;color:var(--ac2);white-space:nowrap;margin-left:12px;background:var(--acg);padding:3px 10px;border-radius:20px}
+.cd-meta{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--t2)}
+.cd-badge{display:inline-flex;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:3px 10px;border-radius:20px;margin-top:8px}
+.b-navolano{background:var(--acg);color:var(--ac2)}.b-potvrzeno{background:rgba(6,182,212,.15);color:var(--cyan)}.b-probiha{background:var(--orgg);color:var(--org)}.b-dokonceno{background:var(--grng);color:var(--grn)}.b-presunuto{background:rgba(90,90,114,.2);color:var(--t3)}
+
+/* Task */
+.tk{display:flex;align-items:flex-start;gap:12px;padding:12px 16px;background:var(--card);border:1px solid var(--brd);border-radius:var(--rs);margin-bottom:8px;animation:fi .3s ease}
+.tk-c{width:22px;height:22px;border-radius:50%;border:2px solid var(--brd2);cursor:pointer;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;background:none;transition:.2s}
+.tk-c:hover{border-color:var(--grn);background:var(--grng)}
+.tk-c.dn{background:var(--grn);border-color:var(--grn)}
+.tk-c.dn::after{content:'\2713';color:#fff;font-size:12px;font-weight:700}
+.tk-t{font-size:14px;color:var(--t1);line-height:1.4;flex:1}
+.tk-t.dn{color:var(--t3);text-decoration:line-through}
+.tk-sub{font-size:11px;color:var(--t3);margin-top:2px}
+.tk-pr{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;text-transform:uppercase;flex-shrink:0}
+.pr-urgentni{background:var(--redg);color:var(--red)}.pr-vysoka{background:var(--orgg);color:var(--org)}.pr-normalni{background:var(--acg);color:var(--ac2)}
+.rut-badge{background:rgba(6,182,212,.15);color:var(--cyan);font-size:10px;padding:2px 8px;border-radius:10px;font-weight:600}
+
+/* Finance */
+.fin-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.fin-c{background:var(--card);border:1px solid var(--brd);border-radius:var(--rs);padding:16px;text-align:center}
+.fin-big{grid-column:1/-1;background:linear-gradient(135deg,var(--card),rgba(99,102,241,.08));border-color:var(--ac)}
+.fin-amt{font-size:24px;font-weight:700;margin-bottom:2px}
+.fin-lbl{font-size:11px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px}
+.fin-bar{margin-bottom:8px}
+.fin-bar-h{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.fin-bar-bg{height:8px;background:var(--brd);border-radius:4px;overflow:hidden}
+.fin-bar-f{height:100%;border-radius:4px;transition:width .8s ease}
+.fin-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border:1px solid var(--brd);border-radius:var(--rs);margin-bottom:8px}
+.fin-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.month-sw{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:20px}
+.month-sw button{background:var(--card);border:1px solid var(--brd);color:var(--t2);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:14px}
+.month-sw span{font-size:15px;font-weight:600;min-width:140px;text-align:center}
+
+/* Detail */
+.dt-back{display:inline-flex;align-items:center;gap:6px;color:var(--ac2);font-size:13px;font-weight:500;cursor:pointer;margin-bottom:16px;padding:6px 12px;border-radius:var(--rx);background:none;border:none;font-family:inherit}
+.dt-title{font-size:22px;font-weight:700;margin-bottom:4px}
+.dt-sub{font-size:14px;color:var(--t2);margin-bottom:20px}
+.dt-sec{background:var(--card);border:1px solid var(--brd);border-radius:var(--rs);padding:16px;margin-bottom:12px}
+.dt-sec-t{font-size:12px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.dt-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+.dt-row+.dt-row{border-top:1px solid var(--brd)}
+.timer-w{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--brd)}
+.timer-d{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;min-width:80px}
+.timer-d.run{color:var(--org);animation:pls 1.5s ease infinite}
+@keyframes pls{0%,100%{opacity:1}50%{opacity:.6}}
+.timer-b{width:38px;height:38px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
+.tl-item{display:flex;gap:12px;padding:8px 0;font-size:13px}
+.tl-dot{width:8px;height:8px;border-radius:50%;background:var(--ac);margin-top:5px;flex-shrink:0}
+
+/* Filter */
+.fl{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid var(--brd);background:var(--card);color:var(--t2);cursor:pointer;font-family:inherit}
+.fl.on{background:var(--ac);border-color:var(--ac);color:#fff}
+
+/* Nav */
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:100;background:rgba(10,10,15,.92);backdrop-filter:blur(20px);border-top:1px solid var(--brd);display:flex;justify-content:space-around;padding:6px 0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+.nav-i{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px;border-radius:var(--rs);cursor:pointer;background:none;border:none;color:var(--t3);font-family:inherit}
+.nav-i.on{color:var(--ac2)}
+.nav-ic{font-size:20px;line-height:1}
+.nav-lb{font-size:9px;font-weight:500}
+
+/* Modal */
+.mo{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center}
+.mo.on{display:flex}
+.mo-c{background:var(--bg2);border:1px solid var(--brd);border-radius:var(--r) var(--r) 0 0;width:100%;max-width:600px;max-height:85vh;overflow-y:auto;padding:24px 20px;padding-bottom:max(24px,env(safe-area-inset-bottom));animation:su .3s ease}
+@keyframes su{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.mo-t{font-size:20px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between}
+.mo-x{width:32px;height:32px;border-radius:50%;border:1px solid var(--brd);background:var(--card);color:var(--t2);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.fg{margin-bottom:16px}
+.fl-l{display:block;font-size:12px;font-weight:500;color:var(--t2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.fi,.fs,.ft{width:100%;padding:12px 14px;background:var(--inp);border:1px solid var(--brd);border-radius:var(--rx);color:var(--t1);font-size:14px;font-family:inherit;outline:none;transition:.2s}
+.fi:focus,.fs:focus,.ft:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--acg)}
+.ft{min-height:80px;resize:vertical}
+.fs{appearance:none;cursor:pointer}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;border-radius:var(--rx);font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;border:none;width:100%;transition:.2s}
+.btn-p{background:var(--ac);color:#fff}.btn-p:hover{background:var(--ac2)}
+.btn-s{background:var(--card);color:var(--t1);border:1px solid var(--brd)}
+
+/* Toast */
+.toast{position:fixed;top:72px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--card);border:1px solid var(--grn);color:var(--t1);padding:10px 20px;border-radius:var(--rs);font-size:13px;font-weight:500;z-index:300;opacity:0;pointer-events:none;transition:.3s;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.empty{text-align:center;padding:32px 20px;color:var(--t3)}
+.empty-ic{font-size:40px;margin-bottom:12px;opacity:.5}
+.loading{display:flex;align-items:center;justify-content:center;padding:40px}
+.spinner{width:32px;height:32px;border:3px solid var(--brd);border-top-color:var(--ac);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.calc{background:linear-gradient(135deg,var(--card),rgba(99,102,241,.05));border:1px solid var(--ac);border-radius:var(--r);padding:20px;margin-bottom:20px}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<header class="hdr">
+  <div><div class="hdr-t">Osobni Asistent</div><div class="hdr-d" id="hdrDate"></div></div>
+  <button class="hdr-add" id="btnPlus" type="button">+</button>
+</header>
+
+<!-- QUICK ADD MENU -->
+<div class="qam-overlay" id="qam">
+  <div class="qam">
+    <div class="qam-title">Co chcete pridat?</div>
+    <div class="qam-grid">
+      <button class="qam-btn" type="button" data-open="modalAkce"><span class="qam-icon">&#128203;</span><span class="qam-label">Akce</span></button>
+      <button class="qam-btn" type="button" data-open="modalUkol"><span class="qam-icon">&#10003;</span><span class="qam-label">Ukol</span></button>
+      <button class="qam-btn" type="button" data-open="modalFinance"><span class="qam-icon">&#128176;</span><span class="qam-label">Transakce</span></button>
+      <button class="qam-btn" type="button" data-open="modalKontakt"><span class="qam-icon">&#128100;</span><span class="qam-label">Kontakt</span></button>
+      <button class="qam-btn" type="button" data-open="modalRutina"><span class="qam-icon">&#128260;</span><span class="qam-label">Rutina</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="cnt">
+
+<!-- DASHBOARD -->
+<div class="page on" id="pg-dash">
+  <div class="stats">
+    <div class="st"><div class="st-n" style="color:var(--ac2)" id="s1">0</div><div class="st-l">Dnes</div></div>
+    <div class="st"><div class="st-n" style="color:var(--grn)" id="s2">0</div><div class="st-l">Hotovo</div></div>
+    <div class="st"><div class="st-n" style="color:var(--org)" id="s3">0</div><div class="st-l">Ukoly</div></div>
+  </div>
+  <div class="donut" id="donutW">
+    <svg viewBox="0 0 42 42"><circle class="donut-ring" cx="21" cy="21" r="16"/><circle class="donut-seg" id="dS1" cx="21" cy="21" r="16" stroke="var(--grn)" stroke-dasharray="0 100" stroke-dashoffset="25"/><circle class="donut-seg" id="dS2" cx="21" cy="21" r="16" stroke="var(--ac)" stroke-dasharray="0 100" stroke-dashoffset="25"/><circle class="donut-seg" id="dS3" cx="21" cy="21" r="16" stroke="var(--cyan)" stroke-dasharray="0 100" stroke-dashoffset="25"/><text x="21" y="21" text-anchor="middle" dy=".1em" fill="var(--t1)" font-size="8" font-weight="700" id="dC">0</text></svg>
+    <div class="d-leg">
+      <div class="d-leg-i"><div class="d-leg-d" style="background:var(--grn)"></div>Splneno<div class="d-leg-v" id="lD">0</div></div>
+      <div class="d-leg-i"><div class="d-leg-d" style="background:var(--ac)"></div>Otevreno<div class="d-leg-v" id="lO">0</div></div>
+      <div class="d-leg-i"><div class="d-leg-d" style="background:var(--cyan)"></div>Rutiny<div class="d-leg-v" id="lR">0</div></div>
+    </div>
+  </div>
+  <div class="sec"><div class="sec-h"><div class="sec-t">Dnesni akce</div><button class="sec-a" type="button" data-nav="akce">Vse</button></div><div id="dashAkce"><div class="loading"><div class="spinner"></div></div></div></div>
+  <div class="sec"><div class="sec-h"><div class="sec-t">Ukoly</div><button class="sec-a" type="button" data-nav="ukoly">Vse</button></div><div id="dashUkoly"><div class="loading"><div class="spinner"></div></div></div></div>
+  <div class="calc" id="calcCard" style="display:none">
+    <div style="font-size:14px;font-weight:600;color:var(--ac2);margin-bottom:12px">Efektivita</div>
+    <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span style="color:var(--t2)">Prumer na kus</span><span style="font-weight:600" id="cP">--</span></div>
+    <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span style="color:var(--t2)">Akci/den doporuceno</span><span style="font-weight:600" id="cA">--</span></div>
+    <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px"><span style="color:var(--t2)">Tento mesic</span><span style="font-weight:600" id="cM">--</span></div>
+  </div>
+</div>
+
+<!-- AKCE -->
+<div class="page" id="pg-akce">
+  <div class="sec"><div class="sec-h"><div class="sec-t">Vsechny akce</div></div>
+  <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap" id="akceFL"></div>
+  <div id="akceList"></div></div>
+</div>
+
+<!-- ÚKOLY -->
+<div class="page" id="pg-ukoly">
+  <div class="sec"><div class="sec-h"><div class="sec-t">Ukoly</div></div><div id="ukolyList"></div></div>
+  <div class="sec"><div class="sec-h"><div class="sec-t">Rutinni ukoly</div></div><div id="rutinyList"></div></div>
+</div>
+
+<!-- FINANCE -->
+<div class="page" id="pg-finance">
+  <div class="month-sw"><button type="button" id="fP">&lt;</button><span id="fM"></span><button type="button" id="fN">&gt;</button></div>
+  <div class="fin-sum">
+    <div class="fin-c"><div class="fin-amt" style="color:var(--grn)" id="fI">0 Kc</div><div class="fin-lbl">Prijmy</div></div>
+    <div class="fin-c"><div class="fin-amt" style="color:var(--red)" id="fE">0 Kc</div><div class="fin-lbl">Vydaje</div></div>
+    <div class="fin-c fin-big"><div class="fin-amt" style="color:var(--ac2)" id="fB">0 Kc</div><div class="fin-lbl">Bilance</div></div>
+  </div>
+  <div id="fBars"></div>
+  <div class="sec"><div class="sec-h"><div class="sec-t">Transakce</div></div><div id="fList"></div></div>
+</div>
+
+<!-- KONTAKTY -->
+<div class="page" id="pg-kontakty">
+  <div class="sec"><div class="sec-h"><div class="sec-t">Kontakty</div></div>
+  <div style="margin-bottom:14px"><input type="text" class="fi" placeholder="Hledat firmu, jmeno..." id="kSearch"></div>
+  <div id="kontaktyList"></div></div>
+</div>
+
+<!-- DETAIL -->
+<div class="page" id="pg-detail">
+  <button class="dt-back" type="button" id="btnBack">&#8592; Zpet</button>
+  <div id="detailC"></div>
+</div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-i on" data-nav="dash" type="button"><span class="nav-ic">&#8862;</span><span class="nav-lb">Prehled</span></button>
+  <button class="nav-i" data-nav="akce" type="button"><span class="nav-ic">&#128203;</span><span class="nav-lb">Akce</span></button>
+  <button class="nav-i" data-nav="ukoly" type="button"><span class="nav-ic">&#10003;</span><span class="nav-lb">Ukoly</span></button>
+  <button class="nav-i" data-nav="finance" type="button"><span class="nav-ic">&#128176;</span><span class="nav-lb">Finance</span></button>
+  <button class="nav-i" data-nav="kontakty" type="button"><span class="nav-ic">&#128100;</span><span class="nav-lb">Kontakty</span></button>
+</nav>
+
+<!-- MODAL: AKCE -->
+<div class="mo" id="modalAkce"><div class="mo-c">
+  <div class="mo-t"><span>Nova akce</span><button class="mo-x" type="button" data-close="modalAkce">&times;</button></div>
+  <form id="frmAkce">
+    <div class="fg"><label class="fl-l">Nazev / Firma</label><input type="text" class="fi" id="aN" placeholder="Nazev akce nebo firmy..." required></div>
+    <div class="fr"><div class="fg"><label class="fl-l">Datum</label><input type="date" class="fi" id="aD" required></div><div class="fg"><label class="fl-l">Cas</label><input type="time" class="fi" id="aT"></div></div>
+    <div class="fg"><label class="fl-l">Typ akce</label><select class="fs" id="aTyp">
+      <option value="nova_revize">Nova revize</option><option value="nasledna_revize">Nasledna revize</option>
+      <option value="instalace">Instalace</option><option value="oprava">Oprava</option>
+      <option value="konzultace">Konzultace</option><option value="nabidka">Nabidka</option>
+      <option value="jine">Jine</option>
+    </select></div>
+    <div class="fg"><label class="fl-l">Adresa</label><input type="text" class="fi" id="aA" placeholder="Ulice, mesto"></div>
+    <div class="fr"><div class="fg"><label class="fl-l">Kontaktni osoba</label><input type="text" class="fi" id="aO"></div><div class="fg"><label class="fl-l">Telefon</label><input type="tel" class="fi" id="aP"></div></div>
+    <div class="fr"><div class="fg"><label class="fl-l">Pocet kusu</label><input type="number" class="fi" id="aK" min="0"></div><div class="fg"><label class="fl-l">Stav</label><select class="fs" id="aS"><option value="navolano">Navolano</option><option value="potvrzeno">Potvrzeno</option></select></div></div>
+    <div class="fg"><label class="fl-l">Poznamka</label><textarea class="ft" id="aNote" placeholder="Poznamky..."></textarea></div>
+    <button type="submit" class="btn btn-p">Vytvorit akci</button>
+  </form>
+</div></div>
+
+<!-- MODAL: ÚKOL -->
+<div class="mo" id="modalUkol"><div class="mo-c">
+  <div class="mo-t"><span>Novy ukol</span><button class="mo-x" type="button" data-close="modalUkol">&times;</button></div>
+  <form id="frmUkol">
+    <div class="fg"><label class="fl-l">Ukol</label><input type="text" class="fi" id="uT" placeholder="Co je potreba..." required></div>
+    <div class="fr"><div class="fg"><label class="fl-l">Priorita</label><select class="fs" id="uP"><option value="normalni">Normalni</option><option value="vysoka">Vysoka</option><option value="urgentni">Urgentni</option><option value="nizka">Nizka</option></select></div><div class="fg"><label class="fl-l">Termin</label><input type="date" class="fi" id="uD"></div></div>
+    <button type="submit" class="btn btn-p">Pridat ukol</button>
+  </form>
+</div></div>
+
+<!-- MODAL: KONTAKT -->
+<div class="mo" id="modalKontakt"><div class="mo-c">
+  <div class="mo-t"><span>Novy kontakt</span><button class="mo-x" type="button" data-close="modalKontakt">&times;</button></div>
+  <form id="frmKontakt">
+    <div class="fg"><label class="fl-l">Nazev firmy</label><input type="text" class="fi" id="kF" required></div>
+    <div class="fr"><div class="fg"><label class="fl-l">Kontaktni osoba</label><input type="text" class="fi" id="kO"></div><div class="fg"><label class="fl-l">Telefon</label><input type="tel" class="fi" id="kP"></div></div>
+    <div class="fg"><label class="fl-l">Email</label><input type="email" class="fi" id="kE"></div>
+    <div class="fg"><label class="fl-l">Adresa</label><input type="text" class="fi" id="kA"></div>
+    <div class="fr"><div class="fg"><label class="fl-l">Mesto</label><input type="text" class="fi" id="kM"></div><div class="fg"><label class="fl-l">ICO</label><input type="text" class="fi" id="kI"></div></div>
+    <button type="submit" class="btn btn-p">Ulozit</button>
+  </form>
+</div></div>
+
+<!-- MODAL: FINANCE -->
+<div class="mo" id="modalFinance"><div class="mo-c">
+  <div class="mo-t"><span>Nova transakce</span><button class="mo-x" type="button" data-close="modalFinance">&times;</button></div>
+  <form id="frmFinance">
+    <div class="fr"><div class="fg"><label class="fl-l">Typ</label><select class="fs" id="fTyp"><option value="prijem">Prijem</option><option value="vydaj">Vydaj</option></select></div><div class="fg"><label class="fl-l">Castka (Kc)</label><input type="number" class="fi" id="fC" min="0" step="1" required></div></div>
+    <div class="fg"><label class="fl-l">Kategorie</label><select class="fs" id="fKat"><option value="revize">Revize</option><option value="cestovne">Cestovne</option><option value="material">Material</option><option value="nastroje">Nastroje</option><option value="pohonne_hmoty">PHM</option><option value="jidlo">Jidlo</option><option value="sluzby">Sluzby</option><option value="jine">Jine</option></select></div>
+    <div class="fg"><label class="fl-l">Popis</label><input type="text" class="fi" id="fPo" placeholder="Za co..."></div>
+    <div class="fg"><label class="fl-l">Datum</label><input type="date" class="fi" id="fDat"></div>
+    <button type="submit" class="btn btn-p">Ulozit</button>
+  </form>
+</div></div>
+
+<!-- MODAL: RUTINA -->
+<div class="mo" id="modalRutina"><div class="mo-c">
+  <div class="mo-t"><span>Nova rutina</span><button class="mo-x" type="button" data-close="modalRutina">&times;</button></div>
+  <form id="frmRutina">
+    <div class="fg"><label class="fl-l">Co delat pravidelne</label><input type="text" class="fi" id="rT" required></div>
+    <div class="fg"><label class="fl-l">Frekvence</label><select class="fs" id="rF"><option value="denne">Denne</option><option value="tydne">Tydne</option><option value="mesicne">Mesicne</option></select></div>
+    <button type="submit" class="btn btn-p">Ulozit</button>
+  </form>
+</div></div>
+
+<script>
+// === GLOBALS (not in IIFE so Supabase is accessible) ===
+var db = null;
+var curFilter = 'all';
+var lastPg = 'dash';
+var timers = {};
+var finMonth = new Date();
+var STV = {navolano:'Navolano',potvrzeno:'Potvrzeno',probiha:'Probiha',dokonceno:'Dokonceno',presunuto:'Presunuto',zruseno:'Zruseno'};
+var KATICON = {revize:'\u26A1',cestovne:'\uD83D\uDE97',material:'\uD83D\uDCE6',nastroje:'\uD83D\uDD27',pohonne_hmoty:'\u26FD',jidlo:'\uD83C\uDF54',sluzby:'\uD83D\uDCBC',jine:'\uD83D\uDCB2'};
+var KATCLR = {revize:'var(--ac)',cestovne:'var(--cyan)',material:'var(--org)',nastroje:'var(--ac2)',pohonne_hmoty:'var(--red)',jidlo:'var(--grn)',sluzby:'#a78bfa',jine:'var(--t3)'};
+
+function initApp() {
+  try {
+    db = window.supabase.createClient(
+      'https://libzkdbtpagambgnvzga.supabase.co',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxpYnprZGJ0cGFnYW1iZ252emdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ3OTE3MjAsImV4cCI6MjA5MDM2NzcyMH0.vJ-HMNTwudY0qF6TJcxhAOWimPkZuQjLBwf5hVEJsug'
+    );
+    console.log('Supabase OK');
+    go('dash');
+  } catch(e) {
+    console.error('Supabase init error:', e);
+    document.querySelector('.cnt').innerHTML = '<div class="empty" style="margin-top:60px"><div class="empty-ic">\u26A0</div><div>Chyba pripojeni k databazi.<br>Zkontrolujte internet.</div></div>';
+  }
+}
+
+// Wait for Supabase to load
+if (window.supabase && window.supabase.createClient) {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+      if (window.supabase && window.supabase.createClient) initApp();
+      else setTimeout(function() {
+        if (window.supabase && window.supabase.createClient) initApp();
+        else document.querySelector('.cnt').innerHTML = '<div class="empty" style="margin-top:60px"><div class="empty-ic">\u26A0</div><div>Supabase se nenacetl.<br>Zkontrolujte internet a obnovte stranku.</div></div>';
+      }, 2000);
+    }, 500);
+  });
+}
+
+// === HELPERS ===
+function td() { return new Date().toISOString().split('T')[0]; }
+function fD(d) { if(!d) return '--'; return new Date(d+'T00:00:00').toLocaleDateString('cs-CZ',{weekday:'short',day:'numeric',month:'short'}); }
+function fT(t) { return t ? t.slice(0,5) : ''; }
+function fDT(dt) { if(!dt) return '--'; return new Date(dt).toLocaleString('cs-CZ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function fMn(n) { return Number(n).toLocaleString('cs-CZ') + ' Kc'; }
+function fTm(min) { var h=Math.floor(min/60),m=Math.floor(min%60),s=Math.floor((min*60)%60); return (h>0?h+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+function toast(msg) { var t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on'); setTimeout(function(){t.classList.remove('on');},2500); }
+function $(id) { return document.getElementById(id); }
+
+// === NAVIGATION ===
+function go(pg) {
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on');});
+  document.querySelectorAll('.nav-i').forEach(function(n){n.classList.remove('on');});
+  var el = $('pg-'+pg); if(el) el.classList.add('on');
+  var ni = document.querySelector('.nav-i[data-nav="'+pg+'"]'); if(ni) ni.classList.add('on');
+  if(pg!=='detail') lastPg=pg;
+  if(db) loadPg(pg);
+  window.scrollTo(0,0);
+}
+
+function loadPg(pg) {
+  if(pg==='dash') loadDash();
+  if(pg==='akce') loadAkce();
+  if(pg==='ukoly') { loadUkoly(); loadRutiny(); }
+  if(pg==='finance') loadFin();
+  if(pg==='kontakty') loadKontakty();
+}
+
+// === DASHBOARD ===
+async function loadDash() {
+  var t = td();
+  var [r1,r2,r3] = await Promise.all([
+    db.from('akce').select('*').eq('datum',t).order('cas_od',{ascending:true}),
+    db.from('ukoly').select('*').order('created_at',{ascending:false}),
+    db.from('rutiny').select('*').eq('aktivni',true)
+  ]);
+  var akce=r1.data||[], ukoly=r2.data||[], rut=r3.data||[];
+  var done=ukoly.filter(function(u){return u.stav==='hotovo';}).length;
+  var open=ukoly.filter(function(u){return u.stav!=='hotovo';}).length;
+
+  $('s1').textContent=akce.length;
+  $('s2').textContent=akce.filter(function(a){return a.stav==='dokonceno';}).length;
+  $('s3').textContent=open;
+
+  // Donut
+  var total=done+open+rut.length||1;
+  var pD=(done/total)*100, pO=(open/total)*100, pR=(rut.length/total)*100;
+  $('dS1').setAttribute('stroke-dasharray',pD+' '+(100-pD)); $('dS1').setAttribute('stroke-dashoffset','25');
+  $('dS2').setAttribute('stroke-dasharray',pO+' '+(100-pO)); $('dS2').setAttribute('stroke-dashoffset',String(25-pD));
+  $('dS3').setAttribute('stroke-dasharray',pR+' '+(100-pR)); $('dS3').setAttribute('stroke-dashoffset',String(25-pD-pO));
+  $('dC').textContent=done+open+rut.length;
+  $('lD').textContent=done; $('lO').textContent=open; $('lR').textContent=rut.length;
+
+  $('dashAkce').innerHTML = akce.length ? akce.map(cardHTML).join('') : '<div class="empty"><div class="empty-ic">\uD83D\uDCC5</div><div>Zadne akce na dnes.</div></div>';
+  var openU = ukoly.filter(function(u){return u.stav!=='hotovo';}).slice(0,5);
+  $('dashUkoly').innerHTML = openU.length ? openU.map(taskHTML).join('') : '<div class="empty"><div class="empty-ic">\u2713</div><div>Zadne otevrene ukoly.</div></div>';
+  $('hdrDate').textContent = new Date().toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  loadCalc();
+}
+
+// === RENDER ===
+function cardHTML(a) {
+  return '<div class="cd s-'+a.stav+'" data-id="'+a.id+'" onclick="openDet(\''+a.id+'\')"><div class="cd-top"><div class="cd-name">'+a.nazev+'</div>'+(a.cas_od?'<div class="cd-time">'+fT(a.cas_od)+'</div>':'')+'</div><div class="cd-meta">'+(a.adresa?'<span>\uD83D\uDCCD '+a.adresa+'</span>':'')+(a.telefon?'<span>\uD83D\uDCDE <a href="tel:'+a.telefon+'" style="color:inherit;text-decoration:none" onclick="event.stopPropagation()">'+a.telefon+'</a></span>':'')+(a.pocet_kusu?'<span>\uD83D\uDCE6 '+a.pocet_kusu+' ks</span>':'')+'</div><div class="cd-badge b-'+a.stav+'">'+(a.typ?a.typ.replace(/_/g,' '):'')+' \u2022 '+(STV[a.stav]||a.stav)+'</div></div>';
+}
+
+function taskHTML(u) {
+  var dn=u.stav==='hotovo';
+  var pr={urgentni:'pr-urgentni',vysoka:'pr-vysoka',normalni:'pr-normalni'};
+  return '<div class="tk"><div class="tk-c'+(dn?' dn':'')+'" onclick="togUkol(\''+u.id+'\','+(!dn)+')"></div><div style="flex:1"><div class="tk-t'+(dn?' dn':'')+'">'+u.text+'</div>'+(u.termin?'<div class="tk-sub">Termin: '+fD(u.termin)+'</div>':'')+'</div>'+(u.priorita!=='nizka'&&pr[u.priorita]?'<div class="tk-pr '+pr[u.priorita]+'">'+u.priorita+'</div>':'')+'</div>';
+}
+
+// === PAGES ===
+async function loadAkce() {
+  $('akceFL').innerHTML = ['all','navolano','potvrzeno','dokonceno'].map(function(f){return '<button class="fl'+(curFilter===f?' on':'')+'" type="button" onclick="curFilter=\''+f+'\';loadAkce();">'+(f==='all'?'Vse':(STV[f]||f))+'</button>';}).join('');
+  var q = db.from('akce').select('*').order('datum',{ascending:false}).limit(50);
+  if(curFilter!=='all') q=q.eq('stav',curFilter);
+  var r = await q;
+  var d=r.data||[];
+  $('akceList').innerHTML = d.length ? d.map(function(a){return '<div style="font-size:11px;color:var(--t3);margin:4px 0 4px 4px">'+fD(a.datum)+'</div>'+cardHTML(a);}).join('') : '<div class="empty">Zadne akce.</div>';
+}
+
+async function loadUkoly() {
+  var r = await db.from('ukoly').select('*').order('stav').order('created_at',{ascending:false});
+  $('ukolyList').innerHTML = (r.data&&r.data.length) ? r.data.map(taskHTML).join('') : '<div class="empty">Zadne ukoly.</div>';
+}
+
+async function loadRutiny() {
+  var r = await db.from('rutiny').select('*').eq('aktivni',true);
+  var d=r.data||[];
+  var ft={denne:'Denne',tydne:'Tydne',mesicne:'Mesicne'};
+  $('rutinyList').innerHTML = d.length ? d.map(function(x){return '<div class="tk"><div style="flex:1"><div class="tk-t">'+x.text+'</div></div><span class="rut-badge">'+ft[x.frekvence]+'</span></div>';}).join('') : '<div class="empty">Zadne rutiny.</div>';
+}
+
+async function loadFin() {
+  var y=finMonth.getFullYear(), m=finMonth.getMonth();
+  var from=y+'-'+String(m+1).padStart(2,'0')+'-01';
+  var toM=m+2>12?1:m+2, toY=m+2>12?y+1:y;
+  var to=toY+'-'+String(toM).padStart(2,'0')+'-01';
+  $('fM').textContent=finMonth.toLocaleDateString('cs-CZ',{month:'long',year:'numeric'});
+  var r = await db.from('finance').select('*').gte('datum',from).lt('datum',to).order('datum',{ascending:false});
+  var items=r.data||[];
+  var inc=0,exp=0; items.forEach(function(i){if(i.typ==='prijem')inc+=Number(i.castka);else exp+=Number(i.castka);});
+  $('fI').textContent=fMn(inc); $('fE').textContent=fMn(exp);
+  $('fB').textContent=(inc-exp>=0?'+':'')+fMn(inc-exp);
+  var cats={};items.filter(function(i){return i.typ==='vydaj';}).forEach(function(i){cats[i.kategorie||'jine']=(cats[i.kategorie||'jine']||0)+Number(i.castka);});
+  var mx=Math.max.apply(null,Object.values(cats).concat([1]));
+  $('fBars').innerHTML=Object.entries(cats).sort(function(a,b){return b[1]-a[1];}).map(function(e){return '<div class="fin-bar"><div class="fin-bar-h"><span style="color:var(--t2)">'+e[0]+'</span><span style="font-weight:600">'+fMn(e[1])+'</span></div><div class="fin-bar-bg"><div class="fin-bar-f" style="width:'+(e[1]/mx*100)+'%;background:'+(KATCLR[e[0]]||'var(--t3)')+'"></div></div></div>';}).join('');
+  $('fList').innerHTML = items.length ? items.map(function(i){return '<div class="fin-item"><div class="fin-ico" style="background:'+(i.typ==='prijem'?'var(--grng)':'var(--redg)')+'">'+( KATICON[i.kategorie]||'\uD83D\uDCB2')+'</div><div style="flex:1"><div style="font-size:14px">'+( i.popis||i.kategorie||'--')+'</div><div style="font-size:11px;color:var(--t3)">'+fD(i.datum)+'</div></div><div style="font-size:14px;font-weight:600;color:'+(i.typ==='prijem'?'var(--grn)':'var(--red)')+'">'+(i.typ==='prijem'?'+':'-')+fMn(i.castka)+'</div></div>';}).join('') : '<div class="empty">Zadne transakce.</div>';
+}
+
+async function loadKontakty(q) {
+  var qr = db.from('kontakty').select('*').order('nazev_firmy');
+  if(q&&q.length>=2) qr=qr.or('nazev_firmy.ilike.%'+q+'%,kontaktni_osoba.ilike.%'+q+'%');
+  var r = await qr;
+  var d=r.data||[];
+  $('kontaktyList').innerHTML = d.length ? d.map(function(k){return '<div class="cd"><div class="cd-name">'+k.nazev_firmy+'</div><div class="cd-meta" style="margin-top:6px">'+(k.kontaktni_osoba?'<span>\uD83D\uDC64 '+k.kontaktni_osoba+'</span>':'')+(k.telefon?'<span>\uD83D\uDCDE '+k.telefon+'</span>':'')+(k.mesto?'<span>\uD83D\uDCCD '+k.mesto+'</span>':'')+'</div></div>';}).join('') : '<div class="empty">Zadne kontakty.</div>';
+}
+
+// === DETAIL ===
+async function openDet(id) {
+  go('detail');
+  var [r1,r2,r3] = await Promise.all([
+    db.from('akce').select('*').eq('id',id).single(),
+    db.from('historie').select('*').eq('akce_id',id).order('created_at',{ascending:false}),
+    db.from('casovac').select('*').eq('akce_id',id).order('start_time',{ascending:false})
+  ]);
+  var a=r1.data; if(!a) return;
+  var cas=r3.data||[], hist=r2.data||[];
+  var tot=cas.reduce(function(s,c){return s+(c.trvani_min||0);},0);
+  var run=cas.find(function(c){return !c.end_time;});
+
+  var h = '<div class="dt-title">'+a.nazev+'</div><div class="dt-sub">'+fD(a.datum)+(a.cas_od?' &bull; '+fT(a.cas_od):'')+' &bull; '+(a.typ||'').replace(/_/g,' ')+'</div>';
+
+  h+='<div class="dt-sec"><div class="dt-sec-t">Casovac</div><div class="timer-w"><div class="timer-d'+(run?' run':'')+'" id="tmr-'+a.id+'">'+fTm(tot)+'</div><div style="margin-left:auto">'+(run?'<button class="timer-b" style="background:var(--red);color:#fff" type="button" onclick="stopTm(\''+run.id+'\',\''+a.id+'\')">\u23F9</button>':'<button class="timer-b" style="background:var(--grn);color:#fff" type="button" onclick="startTm(\''+a.id+'\')">\u25B6</button>')+'</div></div>'+(a.pocet_kusu&&tot>0?'<div style="margin-top:10px;font-size:12px;color:var(--t2)">'+a.pocet_kusu+' ks &bull; '+tot.toFixed(1)+' min &bull; <strong style="color:var(--ac2)">'+(tot/a.pocet_kusu).toFixed(1)+' min/ks</strong></div>':'')+'</div>';
+
+  h+='<div class="dt-sec"><div class="dt-sec-t">Informace</div>';
+  if(a.adresa) h+='<div class="dt-row"><span style="font-size:13px;color:var(--t2)">Adresa</span><span style="font-size:13px;font-weight:500">'+a.adresa+'</span></div>';
+  if(a.kontaktni_osoba) h+='<div class="dt-row"><span style="font-size:13px;color:var(--t2)">Kontakt</span><span style="font-size:13px;font-weight:500">'+a.kontaktni_osoba+'</span></div>';
+  if(a.telefon) h+='<div class="dt-row"><span style="font-size:13px;color:var(--t2)">Telefon</span><span style="font-size:13px;font-weight:500"><a href="tel:'+a.telefon+'" style="color:var(--ac2);text-decoration:none">'+a.telefon+'</a></span></div>';
+  if(a.pocet_kusu) h+='<div class="dt-row"><span style="font-size:13px;color:var(--t2)">Kusu</span><span style="font-size:13px;font-weight:500">'+a.pocet_kusu+'</span></div>';
+  h+='<div class="dt-row"><span style="font-size:13px;color:var(--t2)">Stav</span><span class="cd-badge b-'+a.stav+'" style="margin:0">'+(STV[a.stav]||a.stav)+'</span></div></div>';
+
+  if(a.poznamka) h+='<div class="dt-sec"><div class="dt-sec-t">Poznamky</div><div style="font-size:13px;color:var(--t2);line-height:1.5">'+a.poznamka+'</div></div>';
+
+  h+='<div class="dt-sec"><div class="dt-sec-t">Zmenit stav</div><div style="display:flex;gap:8px;flex-wrap:wrap">';
+  ['navolano','potvrzeno','probiha','dokonceno','presunuto'].forEach(function(s){
+    if(s!==a.stav) h+='<button class="btn btn-s" style="width:auto;padding:8px 14px;font-size:12px" type="button" onclick="chgStav(\''+a.id+'\',\''+s+'\')">'+STV[s]+'</button>';
+  });
+  h+='</div></div>';
+
+  if(hist.length) {
+    h+='<div class="dt-sec"><div class="dt-sec-t">Historie</div>';
+    hist.forEach(function(x){h+='<div class="tl-item"><div class="tl-dot"></div><div><div style="color:var(--t2);font-size:13px">'+x.popis+(x.nova_hodnota?' &rarr; <strong>'+x.nova_hodnota+'</strong>':'')+'</div><div style="font-size:11px;color:var(--t3);margin-top:2px">'+fDT(x.created_at)+'</div></div></div>';});
+    h+='</div>';
+  }
+  $('detailC').innerHTML=h;
+  if(run) startLive(a.id, new Date(run.start_time), tot);
+}
+
+// === TIMER ===
+async function startTm(aid) {
+  await db.from('casovac').insert({akce_id:aid,start_time:new Date().toISOString()});
+  await db.from('akce').update({stav:'probiha'}).eq('id',aid);
+  toast('Casovac spusten'); openDet(aid);
+}
+async function stopTm(cid,aid) {
+  await db.from('casovac').update({end_time:new Date().toISOString()}).eq('id',cid);
+  if(timers[aid]){clearInterval(timers[aid]);delete timers[aid];}
+  var r=await db.from('casovac').select('trvani_min').eq('akce_id',aid);
+  var tot=(r.data||[]).reduce(function(s,c){return s+(c.trvani_min||0);},0);
+  await db.from('akce').update({cas_celkem_min:tot}).eq('id',aid);
+  toast('Zastaveno \u2014 '+tot.toFixed(1)+' min'); openDet(aid);
+}
+function startLive(aid,st,base) {
+  if(timers[aid])clearInterval(timers[aid]);
+  timers[aid]=setInterval(function(){var el=$('tmr-'+aid);if(!el){clearInterval(timers[aid]);return;}el.textContent=fTm(base+(Date.now()-st.getTime())/60000);},1000);
+}
+
+// === ACTIONS ===
+async function chgStav(aid,s) { await db.from('akce').update({stav:s}).eq('id',aid); toast('Stav zmenen'); openDet(aid); }
+async function togUkol(id,dn) { await db.from('ukoly').update({stav:dn?'hotovo':'novy'}).eq('id',id); toast(dn?'Splneno!':'Obnoveno'); loadPg(lastPg); }
+
+async function loadCalc() {
+  var r=await db.from('akce').select('cas_na_kus,pocet_kusu,cas_celkem_min,stav').eq('stav','dokonceno').not('cas_na_kus','is',null);
+  if(!r.data||!r.data.length){$('calcCard').style.display='none';return;}
+  $('calcCard').style.display='block';
+  var p=r.data.reduce(function(s,a){return s+parseFloat(a.cas_na_kus);},0)/r.data.length;
+  var pk=r.data.reduce(function(s,a){return s+(a.pocet_kusu||0);},0)/r.data.length;
+  var ca=p*pk+30; var ad=Math.floor(540/ca);
+  $('cP').textContent=p.toFixed(1)+' min/ks'; $('cA').textContent=ad+' akci'; $('cM').textContent=r.data.length+' dokonceno';
+}
+
+// === SAVE FORMS ===
+document.addEventListener('DOMContentLoaded', function() {
+  $('frmAkce').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    var res = await db.from('akce').insert({
+      nazev:$('aN').value, datum:$('aD').value, cas_od:$('aT').value||null,
+      typ:$('aTyp').value, adresa:$('aA').value||null, kontaktni_osoba:$('aO').value||null,
+      telefon:$('aP').value||null, pocet_kusu:$('aK').value?parseInt($('aK').value):null,
+      stav:$('aS').value, poznamka:$('aNote').value||null
+    });
+    if(res.error){toast('Chyba: '+res.error.message);console.error(res.error);return;}
+    $('modalAkce').classList.remove('on'); this.reset(); toast('Akce vytvorena!'); go('dash');
+  });
+
+  $('frmUkol').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    await db.from('ukoly').insert({text:$('uT').value,priorita:$('uP').value,termin:$('uD').value||null});
+    $('modalUkol').classList.remove('on'); this.reset(); toast('Ukol pridan!'); loadPg(lastPg);
+  });
+
+  $('frmKontakt').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    await db.from('kontakty').insert({nazev_firmy:$('kF').value,kontaktni_osoba:$('kO').value||null,telefon:$('kP').value||null,email:$('kE').value||null,adresa:$('kA').value||null,mesto:$('kM').value||null,ico:$('kI').value||null});
+    $('modalKontakt').classList.remove('on'); this.reset(); toast('Kontakt ulozen!'); loadKontakty();
+  });
+
+  $('frmFinance').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    await db.from('finance').insert({typ:$('fTyp').value,castka:parseFloat($('fC').value),kategorie:$('fKat').value,popis:$('fPo').value||null,datum:$('fDat').value||td()});
+    $('modalFinance').classList.remove('on'); this.reset(); toast('Transakce ulozena!'); loadFin();
+  });
+
+  $('frmRutina').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    await db.from('rutiny').insert({text:$('rT').value,frekvence:$('rF').value});
+    $('modalRutina').classList.remove('on'); this.reset(); toast('Rutina ulozena!'); loadRutiny();
+  });
+
+  // Nav
+  document.querySelectorAll('[data-nav]').forEach(function(el){el.addEventListener('click',function(){go(this.dataset.nav);});});
+
+  // + button => Quick Add Menu
+  $('btnPlus').addEventListener('click', function(){ $('qam').classList.toggle('on'); });
+  $('qam').addEventListener('click', function(e){
+    if(e.target===this) this.classList.remove('on');
+    var btn=e.target.closest('[data-open]');
+    if(btn) {
+      this.classList.remove('on');
+      var mid=btn.dataset.open;
+      if(mid==='modalAkce') $('aD').value=td();
+      if(mid==='modalFinance') $('fDat').value=td();
+      $(mid).classList.add('on');
+    }
+  });
+
+  // Close modals
+  document.querySelectorAll('[data-close]').forEach(function(el){el.addEventListener('click',function(){$(this.dataset.close).classList.remove('on');});});
+  document.querySelectorAll('.mo').forEach(function(o){o.addEventListener('click',function(e){if(e.target===this)this.classList.remove('on');});});
+
+  // Back
+  $('btnBack').addEventListener('click',function(){go(lastPg);});
+
+  // Search
+  $('kSearch').addEventListener('input',function(){loadKontakty(this.value);});
+
+  // Finance months
+  $('fP').addEventListener('click',function(){finMonth.setMonth(finMonth.getMonth()-1);loadFin();});
+  $('fN').addEventListener('click',function(){finMonth.setMonth(finMonth.getMonth()+1);loadFin();});
+});
+</script>
+</body>
+</html>
